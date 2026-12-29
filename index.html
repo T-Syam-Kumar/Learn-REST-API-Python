@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API workshop in Python</title>
+<meta name="description" content="Learn REST APIs in Python with short lessons, coding exercises that run in your browser, quizzes and a request playground.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b4bd8'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='15' font-weight='bold' text-anchor='middle' fill='white'%3E{}%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: lesson rail on the left, one reading column; code and wire traffic on a dark "terminal" surface */
+:root{--bg:#eef1f7;--card:#fff;--ink:#141b33;--mute:#545d7a;--line:#d3d9e8;--accent:#2b4bd8;--wire:#111830;--wtext:#e4e9fb;--ok:#14764a;--warn:#955a00;--bad:#b3261e;--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1122;--card:#151b31;--ink:#e8ecfa;--mute:#a0a9c8;--line:#2b3455;--accent:#8ea2ff;--wire:#070a16;--wtext:#e4e9fb;--ok:#5fd39a;--warn:#f0b54a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1122;--card:#151b31;--ink:#e8ecfa;--mute:#a0a9c8;--line:#2b3455;--accent:#8ea2ff;--wire:#070a16;--wtext:#e4e9fb;--ok:#5fd39a;--warn:#f0b54a;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body)}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0 0 .5rem}
+pre,code,textarea,.mono{font-family:var(--mono);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:.4rem .85rem}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px">This workshop needs JavaScript. Turn it on and reload the page.</p></noscript>
+<style>
+header{max-width:1120px;margin:auto;padding:28px 20px 12px}
+header h1{font-size:clamp(2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.shell{max-width:1120px;margin:auto;padding:12px 20px 60px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px}
+nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px;align-self:start}
+nav a{display:flex;justify-content:space-between;gap:8px;padding:.45rem .65rem;border-radius:6px;color:var(--ink);text-decoration:none}
+nav a[aria-current]{background:var(--wire);color:var(--wtext)}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}nav{position:static;flex-direction:row;overflow-x:auto}nav a{white-space:nowrap}}
+</style>
+<header>
+<h1>REST API workshop</h1>
+<p>Eight lessons in Python. Send requests, write real <code>requests</code> and Flask-style code, and get it checked right here.</p>
+<div class="bar"><i id="prog"></i></div><p id="progtext"></p>
+</header>
+<div class="shell">
+<nav id="nav" aria-label="Lessons"></nav>
+<main>
+<style>
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:18px;min-width:0}
+.prose{max-width:66ch}.prose p{margin:.5rem 0}
+pre{background:var(--wire);color:var(--wtext);padding:14px;border-radius:8px;overflow-x:auto;white-space:pre}
+.prose code{background:var(--bg);padding:1px 4px;border-radius:4px}.prose pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border-bottom:1px solid var(--line);padding:6px 14px 6px 0;text-align:left;vertical-align:top}
+textarea{width:100%;min-height:260px;background:var(--wire);color:var(--wtext);border:0;border-radius:8px;padding:14px;line-height:1.5;tab-size:4;resize:vertical;white-space:pre}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.out{white-space:pre-wrap;word-break:break-word;margin:0}.out:empty{display:none}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+.next{background:var(--accent);color:var(--card);border-radius:6px;padding:.4rem .85rem;font-weight:700;text-decoration:none}
+.quiz button{display:block;width:100%;text-align:left;margin:6px 0}
+.quiz button.right{border:2px solid var(--ok)}.quiz button.wrong{border:2px solid var(--bad)}
+.field{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:.4rem .6rem;font-family:var(--mono);font-size:14px}
+#path{flex:1;min-width:180px}#res{margin-bottom:18px}#body{min-height:90px}
+.status{display:inline-block;border:2px solid currentColor;border-radius:20px;padding:0 .7rem;font-family:var(--mono);font-weight:600}
+</style>
+<div id="view"><section class="prose"><h2>Loading lessons…</h2></section></div>
+</main>
+</div>
+
+<script type="text/python" id="shim">
+import sys, types, json, re, copy
+from urllib.parse import urlsplit, parse_qsl
+
+SEED=[{"id":1,"title":"Dune","author":"Herbert"},{"id":2,"title":"Emma","author":"Austen"},{"id":3,"title":"Persuasion","author":"Austen"}]
+DB=[]; LOG=[]
+
+class Response:
+    def __init__(self,data,status=200):
+        self.status_code=status; self._data=data
+        self.text="" if data is None else json.dumps(data)
+        self.ok=status<400; self.headers={"Content-Type":"application/json"}
+    def json(self): return json.loads(self.text)
+    def get_json(self): return json.loads(self.text) if self.text else None
+    def raise_for_status(self):
+        if not self.ok: raise RuntimeError(f"HTTP error {self.status_code}")
+
+# ---- practice server behind the requests module
+def _serve(method,url,params=None,json=None,headers=None,timeout=None):
+    u=urlsplit(url); q=dict(parse_qsl(u.query)); q.update({k:str(v) for k,v in (params or {}).items()})
+    LOG.append((method,u.path))
+    if u.netloc!="api.library.test": raise ConnectionError("Use https://api.library.test")
+    m=re.fullmatch(r"/books(?:/(\d+))?/?",u.path)
+    if not m: return Response({"error":"not found"},404)
+    if m[1] is None:
+        if method=="GET": return Response([b for b in DB if all(str(b.get(k))==v for k,v in q.items())])
+        if method=="POST":
+            if not isinstance(json,dict) or not json.get("title"): return Response({"error":"title required"},400)
+            b={**json,"id":max([x["id"] for x in DB],default=0)+1}; DB.append(b); return Response(b,201)
+    else:
+        b=next((x for x in DB if x["id"]==int(m[1])),None)
+        if b is None: return Response({"error":"not found"},404)
+        if method=="GET": return Response(b)
+        if method=="DELETE": DB.remove(b); return Response(None,204)
+        if method in("PUT","PATCH"):
+            new={**(b if method=="PATCH" else {}),**(json or {}),"id":b["id"]}; b.clear(); b.update(new); return Response(b)
+    return Response({"error":"method not allowed"},405)
+
+requests=types.ModuleType("requests")
+for _m in ["get","post","put","patch","delete"]:
+    setattr(requests,_m,(lambda M:lambda url,**kw:_serve(M,url,**kw))(_m.upper()))
+sys.modules["requests"]=requests
+
+# ---- a small stand-in for Flask
+class _Abort(Exception):
+    def __init__(self,code): self.code=code
+class _Headers(dict):
+    def get(self,k,d=None): return super().get(k.lower(),d)
+    def __getitem__(self,k): return super().__getitem__(k.lower())
+class _Args(dict):
+    def get(self,k,default=None,type=None):
+        if k not in self: return default
+        try: return type(self[k]) if type else self[k]
+        except ValueError: return default
+class _Request:
+    def get_json(self,silent=False): return copy.deepcopy(self._json)
+    @property
+    def json(self): return self.get_json()
+request=_Request()
+def jsonify(*a,**kw): return kw if kw else (a[0] if len(a)==1 else list(a))
+def abort(code,*a,**kw): raise _Abort(code)
+
+class _Client:
+    def __init__(self,app): self.app=app
+    def open(self,path,method="GET",json=None,headers=None):
+        u=urlsplit(path); request.method=method; request.path=u.path
+        request.args=_Args(parse_qsl(u.query)); request._json=json
+        request.headers=_Headers({k.lower():v for k,v in (headers or {}).items()})
+        allowed=False
+        for rx,conv,methods,fn in self.app.routes:
+            m=rx.fullmatch(u.path)
+            if not m: continue
+            allowed=True
+            if method not in methods: continue
+            try: rv=fn(**{k:(int(v) if conv[k]=="int" else v) for k,v in m.groupdict().items()})
+            except _Abort as e: return Response({"error":e.code},e.code)
+            status=200
+            if isinstance(rv,tuple): rv,status=rv[0],rv[1]
+            if rv is None: raise TypeError(f"{fn.__name__}() returned nothing. Return a value.")
+            return Response(None if status==204 else rv,status)
+        return Response({"error":"method not allowed" if allowed else "not found"},405 if allowed else 404)
+    def get(self,p,**kw): return self.open(p,"GET",**kw)
+    def post(self,p,**kw): return self.open(p,"POST",**kw)
+    def put(self,p,**kw): return self.open(p,"PUT",**kw)
+    def patch(self,p,**kw): return self.open(p,"PATCH",**kw)
+    def delete(self,p,**kw): return self.open(p,"DELETE",**kw)
+
+class Flask:
+    def __init__(self,name): self.routes=[]
+    def route(self,rule,methods=("GET",)):
+        def deco(fn):
+            conv={n:t for t,n in re.findall(r"<(?:(\w+):)?(\w+)>",rule)}
+            rx=re.sub(r"<(?:\w+:)?(\w+)>",lambda m:f"(?P<{m[1]}>"+(r"\d+" if conv[m[1]]=="int" else r"[^/]+")+")",rule)
+            self.routes.append((re.compile(rx),conv,[x.upper() for x in methods],fn)); return fn
+        return deco
+    def get(self,r): return self.route(r,["GET"])
+    def post(self,r): return self.route(r,["POST"])
+    def put(self,r): return self.route(r,["PUT"])
+    def patch(self,r): return self.route(r,["PATCH"])
+    def delete(self,r): return self.route(r,["DELETE"])
+    def test_client(self): return _Client(self)
+    def run(self,*a,**kw): print("(app.run() is skipped here. Run it on your computer.)")
+
+flask=types.ModuleType("flask")
+flask.Flask,flask.request,flask.jsonify,flask.abort=Flask,request,jsonify,abort
+sys.modules["flask"]=flask
+
+def run_lesson(code,check):
+    import io, contextlib, traceback
+    DB[:]=copy.deepcopy(SEED); LOG.clear()
+    buf=io.StringIO(); ns={"__name__":"__main__"}; ok=False
+    with contextlib.redirect_stdout(buf):
+        try:
+            exec(code,ns)
+            printed=buf.getvalue()
+            exec(check,{"ns":ns,"DB":DB,"LOG":LOG,"out":printed})
+            ok=True; msg="Passed. All checks succeeded."
+        except AssertionError as e: msg=f"Not yet: {e}"
+        except KeyError as e: msg=f"Error: missing key {e}"
+        except BaseException as e: msg=f"{type(e).__name__}: {e}"
+    return json.dumps({"ok":ok,"msg":msg,"out":buf.getvalue()})
+</script>
+
+<script>
+const L=[
+{id:"basics",t:"What is REST?",h:`<p>An <b>API</b> lets one program ask another for data or actions. A <b>REST API</b> does this over HTTP and organises everything as <b>resources</b>, each with a URL.</p>
+<table><tr><th>URL</th><th>Means</th></tr><tr><td><code>/books</code></td><td>the collection</td></tr><tr><td><code>/books/2</code></td><td>one book, id 2</td></tr><tr><td><code>/books?author=Austen</code></td><td>a filtered collection</td></tr></table>
+<p>Your program (the <b>client</b>) sends a <b>request</b>: method, URL, headers, maybe a body. The <b>server</b> sends a <b>response</b>: status code, headers, body (usually JSON). Each request stands alone; the server remembers no conversation between them.</p>
+<pre>import requests
+r = requests.get("https://api.library.test/books")
+print(r.status_code)   # 200
+print(r.json())        # a list of dicts</pre>`,
+task:"Fetch the book with id 2 and print its title.",
+start:`import requests
+BASE = "https://api.library.test"
+
+# request book 2, then print its title
+`,sol:`import requests
+BASE = "https://api.library.test"
+r = requests.get(BASE + "/books/2")
+print(r.json()["title"])`,
+chk:`assert ("GET","/books/2") in LOG, "send a GET request to /books/2"
+assert "Emma" in out, "print the title from the response"`,
+q:["Which URL best names a single user with id 7?",["/getUser?id=7","/users/7","/users/get/7"],1,"URLs name things. The HTTP method supplies the verb."]},
+
+{id:"methods",t:"HTTP methods",h:`<p>The method says what to do to a resource. Together they cover create, read, update and delete (CRUD).</p>
+<table><tr><th>Method</th><th>Does</th><th>Safe to repeat?</th></tr><tr><td>GET</td><td>read</td><td>yes, changes nothing</td></tr><tr><td>POST</td><td>create</td><td>no, makes another one</td></tr><tr><td>PUT</td><td>replace whole item</td><td>yes</td></tr><tr><td>PATCH</td><td>change some fields</td><td>not guaranteed</td></tr><tr><td>DELETE</td><td>remove</td><td>yes, it stays gone</td></tr></table>
+<p>"Safe to repeat" is called <b>idempotent</b>. It matters when a network error makes you retry.</p>
+<pre>requests.post(url, json={"title": "Ulysses"})
+requests.patch(url + "/1", json={"title": "Dune Messiah"})
+requests.delete(url + "/1")</pre>`,
+task:"Add a book titled Beloved by Morrison, then delete book 1.",
+start:`import requests
+URL = "https://api.library.test/books"
+
+`,sol:`import requests
+URL = "https://api.library.test/books"
+requests.post(URL, json={"title": "Beloved", "author": "Morrison"})
+requests.delete(URL + "/1")`,
+chk:`assert any(b["title"]=="Beloved" and b.get("author")=="Morrison" for b in DB), "POST title 'Beloved' and author 'Morrison' as json"
+assert all(b["id"]!=1 for b in DB), "DELETE /books/1"`,
+q:["You send the same POST twice. What usually happens?",["Nothing the second time","Two resources are created","The first one is replaced"],1,"POST is not idempotent."]},
+
+{id:"status",t:"Status codes",h:`<p>The first digit tells you who has to act.</p>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td>200 OK</td><td>it worked</td></tr><tr><td>201 Created</td><td>a new resource exists</td></tr><tr><td>204 No Content</td><td>worked, empty body</td></tr><tr><td>301 / 302</td><td>look somewhere else</td></tr><tr><td>400 Bad Request</td><td>your data is wrong</td></tr><tr><td>401 / 403</td><td>not signed in / not allowed</td></tr><tr><td>404 Not Found</td><td>no such resource</td></tr><tr><td>429</td><td>you are sending too fast</td></tr><tr><td>500</td><td>the server broke</td></tr></table>`,
+task:"Write describe(code) returning \"success\", \"redirect\", \"client error\" or \"server error\".",
+start:`def describe(code):
+    # your code
+    pass
+
+print(describe(404))
+`,sol:`def describe(code):
+    return {2: "success", 3: "redirect", 4: "client error", 5: "server error"}[code // 100]
+
+print(describe(404))`,
+chk:`f=ns.get("describe"); assert f, "define a function named describe"
+for c,w in [(200,"success"),(201,"success"),(302,"redirect"),(404,"client error"),(429,"client error"),(503,"server error")]:
+    assert f(c)==w, f"describe({c}) should return {w!r}, got {f(c)!r}"`,
+q:["A request has no login token. Which code fits best?",["401","404","500"],0,"401 means the server does not know who you are."]},
+
+{id:"client",t:"Calling APIs well",h:`<p>Real calls fail. Check the status before trusting the body, pass query values with <code>params</code>, and always set a <code>timeout</code>.</p>
+<pre>r = requests.get(URL, params={"author": "Austen"}, timeout=5)
+r.raise_for_status()      # raises on 4xx and 5xx
+for book in r.json():
+    print(book["title"])</pre>`,
+task:"Write get_title(book_id) that returns the title, or None if the server answers 404.",
+start:`import requests
+URL = "https://api.library.test/books"
+
+def get_title(book_id):
+    pass
+
+print(get_title(1), get_title(99))
+`,sol:`import requests
+URL = "https://api.library.test/books"
+
+def get_title(book_id):
+    r = requests.get(f"{URL}/{book_id}", timeout=5)
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return r.json()["title"]
+
+print(get_title(1), get_title(99))`,
+chk:`f=ns.get("get_title"); assert f, "define get_title"
+assert f(1)=="Dune", "get_title(1) should return 'Dune'"
+assert f(3)=="Persuasion", "request the id you were given"
+assert f(99) is None, "return None for a missing book"`,
+q:["Why set a timeout?",["It makes the server faster","Without one, a stalled call can wait forever","It retries for you"],1,"requests has no default timeout."]},
+
+{id:"flask",t:"Build a GET API",h:`<p>Now be the server. <a href="https://flask.palletsprojects.com/" target="_blank" rel="noopener">Flask</a> maps a URL and method to a Python function. Returning a dict or list sends JSON.</p>
+<pre>from flask import Flask, abort
+app = Flask(__name__)
+pets = {1: {"id": 1, "name": "Momo"}}
+
+@app.get("/pets/&lt;int:pet_id>")
+def one_pet(pet_id):
+    if pet_id not in pets:
+        abort(404)
+    return pets[pet_id]</pre>
+<p>Here a small stand-in for Flask runs your routes. <code>app.test_client()</code> calls them without starting a server.</p>`,
+task:"Add GET /books (the whole list) and GET /books/<id> (one book, or 404).",
+start:`from flask import Flask, abort
+app = Flask(__name__)
+books = [{"id": 1, "title": "Dune"}, {"id": 2, "title": "Emma"}]
+
+# add your two routes
+
+client = app.test_client()
+print(client.get("/books").get_json())
+`,sol:`from flask import Flask, abort
+app = Flask(__name__)
+books = [{"id": 1, "title": "Dune"}, {"id": 2, "title": "Emma"}]
+
+@app.get("/books")
+def list_books():
+    return books
+
+@app.get("/books/<int:book_id>")
+def get_book(book_id):
+    for b in books:
+        if b["id"] == book_id:
+            return b
+    abort(404)
+
+client = app.test_client()
+print(client.get("/books").get_json())`,
+chk:`c=ns["app"].test_client()
+r=c.get("/books"); assert r.status_code==200 and len(r.get_json())==2, "GET /books should return both books"
+r=c.get("/books/2"); assert r.status_code==200 and r.get_json()["title"]=="Emma", "GET /books/2 should return Emma"
+assert c.get("/books/50").status_code==404, "a missing id should give 404"`,
+q:["What does <int:book_id> do?",["Converts that URL part to an int and passes it in","Creates a new id","Checks the body is a number"],0,"Non-numeric paths simply don't match the route."]},
+
+{id:"create",t:"Create and validate",h:`<p>Never trust a request body. Read it, check it, then answer <code>201</code> for success or <code>400</code> with a reason.</p>
+<pre>from flask import request
+
+@app.post("/pets")
+def add_pet():
+    data = request.get_json(silent=True)
+    if not data or "name" not in data:
+        return {"error": "name is required"}, 400
+    pet = {"id": len(pets) + 1, "name": data["name"]}
+    pets[pet["id"]] = pet
+    return pet, 201</pre>`,
+task:"Write POST /books: 400 without a title, otherwise store it with a new id and return it with 201.",
+start:`from flask import Flask, request
+app = Flask(__name__)
+books = []
+
+`,sol:`from flask import Flask, request
+app = Flask(__name__)
+books = []
+
+@app.post("/books")
+def add_book():
+    data = request.get_json(silent=True)
+    if not data or not data.get("title"):
+        return {"error": "title is required"}, 400
+    book = {"id": len(books) + 1, "title": data["title"]}
+    books.append(book)
+    return book, 201`,
+chk:`c=ns["app"].test_client()
+assert c.post("/books",json={}).status_code==400, "an empty body should give 400"
+assert c.post("/books").status_code==400, "no body at all should give 400"
+a=c.post("/books",json={"title":"Kim"}); assert a.status_code==201, "a valid book should give 201"
+b=c.post("/books",json={"title":"Sula"}).get_json()
+assert a.get_json()["title"]=="Kim", "return the new book"
+assert a.get_json()["id"]!=b["id"], "each book needs its own id"`,
+q:["The client sends a body missing a required field. Respond with…",["200 and an empty object","400 and a clear message","500"],1,"It is the client's mistake, so say what to fix."]},
+
+{id:"update",t:"Update and delete",h:`<p>Both act on one item, so both use <code>/books/&lt;id></code>. A successful delete commonly returns <code>204</code> with no body.</p>
+<pre>@app.delete("/pets/&lt;int:pet_id>")
+def remove_pet(pet_id):
+    if pets.pop(pet_id, None) is None:
+        abort(404)
+    return "", 204</pre>`,
+task:"Add PATCH and DELETE for /books/<id>. Both give 404 for a missing id.",
+start:`from flask import Flask, request, abort
+app = Flask(__name__)
+books = {1: {"id": 1, "title": "Dune", "author": "Herbert"}}
+
+`,sol:`from flask import Flask, request, abort
+app = Flask(__name__)
+books = {1: {"id": 1, "title": "Dune", "author": "Herbert"}}
+
+@app.patch("/books/<int:book_id>")
+def edit(book_id):
+    if book_id not in books:
+        abort(404)
+    books[book_id].update(request.get_json())
+    return books[book_id]
+
+@app.delete("/books/<int:book_id>")
+def remove(book_id):
+    if books.pop(book_id, None) is None:
+        abort(404)
+    return "", 204`,
+chk:`c=ns["app"].test_client()
+r=c.patch("/books/1",json={"title":"Dune II"}); assert r.status_code==200, "PATCH should give 200"
+assert r.get_json()["title"]=="Dune II" and r.get_json().get("author")=="Herbert", "change only the fields sent, and return the book"
+assert c.patch("/books/9",json={}).status_code==404, "PATCH on a missing id should give 404"
+assert c.delete("/books/1").status_code==204, "DELETE should give 204"
+assert c.delete("/books/1").status_code==404, "deleting it again should give 404"`,
+q:["How do PUT and PATCH differ?",["PUT replaces the item, PATCH changes part of it","PATCH creates, PUT updates","No difference"],0,"With PUT, fields you leave out are dropped."]},
+
+{id:"secure",t:"Auth and paging",h:`<p>Protected APIs expect a token in a header. Large collections return a page at a time.</p>
+<pre>token = request.headers.get("Authorization")
+limit = request.args.get("limit", default=10, type=int)</pre>
+<p>In real projects, keep tokens in environment variables, use HTTPS, and cap <code>limit</code>.</p>
+<h3>Run it on your computer</h3>
+<pre>pip install flask requests
+flask --app app run --debug     # your code saved as app.py
+curl http://127.0.0.1:5000/books</pre>
+<p>Next, try <a href="https://fastapi.tiangolo.com/" target="_blank" rel="noopener">FastAPI</a> for automatic validation and docs, a database such as SQLite, and <code>pytest</code>.</p>`,
+task:"GET /books needs header Authorization: Bearer secret123 (else 401) and honours ?limit=N (default 5).",
+start:`from flask import Flask, request
+app = Flask(__name__)
+books = [{"id": i} for i in range(1, 21)]
+
+@app.get("/books")
+def list_books():
+    return books
+`,sol:`from flask import Flask, request
+app = Flask(__name__)
+books = [{"id": i} for i in range(1, 21)]
+
+@app.get("/books")
+def list_books():
+    if request.headers.get("Authorization") != "Bearer secret123":
+        return {"error": "unauthorized"}, 401
+    limit = request.args.get("limit", default=5, type=int)
+    return books[:limit]`,
+chk:`c=ns["app"].test_client(); h={"Authorization":"Bearer secret123"}
+assert c.get("/books").status_code==401, "no token should give 401"
+assert c.get("/books",headers={"Authorization":"Bearer nope"}).status_code==401, "a wrong token should give 401"
+assert len(c.get("/books",headers=h).get_json())==5, "return 5 books by default"
+assert len(c.get("/books?limit=2",headers=h).get_json())==2, "honour ?limit=2"`,
+q:["Where should a real API token live?",["In the URL","In an environment variable or secret store","Committed with the code"],1,"URLs end up in logs, and repositories get shared."]}
+];
+const PAGES=[...L.map(l=>[l.id,l.t]),["playground","Request playground"]];
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+let S={code:{},done:{},quiz:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("restws"))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem("restws",JSON.stringify(S))}catch(e){}};
+const current=()=>PAGES.some(p=>p[0]===location.hash.slice(1))?location.hash.slice(1):"basics";
+
+function chrome(){
+  const c=current();
+  $("nav").innerHTML=PAGES.map(([id,t],i)=>`<a href="#${id}" ${id===c?'aria-current="page"':''}><span>${i<L.length?i+1+". ":""}${t}</span><span>${S.done[id]?"✓":""}</span></a>`).join("");
+  const nv=$("nav");nv.scrollLeft=nv.querySelector("[aria-current]").offsetLeft-nv.offsetLeft-20;
+  const n=L.filter(l=>S.done[l.id]).length;
+  $("prog").style.width=n/L.length*100+"%";
+  $("progtext").textContent=`${n} of ${L.length} coding exercises passed`;
+}
+
+let py=null;
+function python(){
+  if(!py) py=(async()=>{
+    if(!window.loadPyodide) await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+    const p=await loadPyodide();p.runPython($("shim").textContent);return p;
+  })().catch(e=>{py=null;throw e});
+  return py;
+}
+
+function lesson(l){
+  const i=L.indexOf(l), next=PAGES[i+1];
+  $("view").innerHTML=`<section class="prose"><h2>${l.t}</h2>${l.h}</section>
+  <section><h3>Your turn</h3><p>${esc(l.task)}</p>
+  <textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Python code"></textarea>
+  <div class="row"><button class="primary" id="run">Run and check</button><button id="solbtn">Show solution</button><button id="reset">Reset code</button></div>
+  <p id="verdict" role="status"></p><pre class="out" id="out"></pre><pre id="sol" hidden>${esc(l.sol)}</pre></section>
+  <section class="quiz"><h3>Quick check</h3><p>${esc(l.q[0])}</p>${l.q[1].map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join("")}<p id="why" role="status"></p></section>
+  <div class="row"><a class="next" href="#${next[0]}">Next: ${next[1]}</a></div>`;
+  const t=$("code");t.value=S.code[l.id]??l.start;
+  t.oninput=()=>{S.code[l.id]=t.value;save()};
+  let esced=false;
+  t.onkeydown=e=>{
+    if(e.key==="Escape"){esced=true;return}
+    if(e.key==="Tab"&&!e.shiftKey&&!esced){e.preventDefault();t.setRangeText("    ",t.selectionStart,t.selectionEnd,"end");t.oninput()}
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))$("run").click();
+    esced=false;
+  };
+  $("reset").onclick=()=>{delete S.code[l.id];t.value=l.start;save()};
+  $("solbtn").onclick=()=>{const s=$("sol");s.hidden=!s.hidden;$("solbtn").textContent=s.hidden?"Show solution":"Hide solution"};
+  $("run").onclick=async()=>{
+    const b=$("run"),v=$("verdict"),o=$("out");b.disabled=true;v.className="";o.textContent="";
+    v.textContent=py?"Running…":"Starting Python (first run takes a few seconds)…";
+    try{
+      const p=await python(), f=p.globals.get("run_lesson");
+      const r=JSON.parse(f(t.value,l.chk));f.destroy();
+      v.textContent=r.msg;v.className=r.ok?"pass":"fail";o.textContent=r.out;
+      if(r.ok){S.done[l.id]=1;save();chrome()}
+    }catch(e){v.textContent="Python could not load. Check your connection and press Run again.";v.className="fail"}
+    b.disabled=false;
+  };
+  const bs=document.querySelectorAll(".quiz button");
+  const answer=k=>{bs.forEach((b,j)=>b.className=j===l.q[2]&&k===l.q[2]?"right":j===k?"wrong":"");$("why").textContent=k===l.q[2]?"Correct. "+l.q[3]:"Not quite. Try another."};
+  bs.forEach(b=>b.onclick=()=>{S.quiz[l.id]=+b.dataset.k;save();answer(+b.dataset.k)});
+  if(l.id in S.quiz)answer(S.quiz[l.id]);
+}
+
+const seed=()=>[{id:1,title:"Dune",author:"Herbert"},{id:2,title:"Emma",author:"Austen"},{id:3,title:"Persuasion",author:"Austen"}];
+let books=seed();
+function serve(method,url,body){
+  const u=new URL(url,"https://api.library.test"), m=u.pathname.match(/^\/books(?:\/(\d+))?\/?$/);
+  if(!m)return[404,{error:"not found"}];
+  let data=null;
+  if(["POST","PUT","PATCH"].includes(method)){
+    try{data=JSON.parse(body)}catch(e){return[400,{error:"body is not valid JSON"}]}
+    if(!data||typeof data!=="object"||Array.isArray(data))return[400,{error:"body must be a JSON object"}];
+  }
+  if(!m[1]){
+    if(method==="GET")return[200,books.filter(b=>[...u.searchParams].every(([k,v])=>String(b[k])===v))];
+    if(method==="POST"){if(!data.title)return[400,{error:"title required"}];const b={...data,id:Math.max(0,...books.map(x=>x.id))+1};books.push(b);return[201,b]}
+  }else{
+    const i=books.findIndex(b=>b.id===+m[1]);
+    if(i<0)return[404,{error:"not found"}];
+    if(method==="GET")return[200,books[i]];
+    if(method==="DELETE"){books.splice(i,1);return[204,null]}
+    if(method==="PUT"||method==="PATCH"){books[i]={...(method==="PATCH"?books[i]:{}),...data,id:+m[1]};return[200,books[i]]}
+  }
+  return[405,{error:"method not allowed"}];
+}
+function playground(){
+  $("view").innerHTML=`<section><h2>Request playground</h2><p>A practice library API that lives in this page. Send anything, try to break it, and read what comes back.</p>
+  <div class="row">${[["List books","GET","/books",""],["Filter","GET","/books?author=Austen",""],["Create","POST","/books",'{"title": "Beloved", "author": "Morrison"}'],["Update","PATCH","/books/1",'{"title": "Dune Messiah"}'],["Delete","DELETE","/books/2",""],["Trigger a 404","GET","/books/99",""]].map(x=>`<button data-p='${esc(JSON.stringify(x)).replace(/'/g,"&#39;")}'>${x[0]}</button>`).join("")}</div>
+  <form id="f"><div class="row"><select id="method" class="field" aria-label="Method">${["GET","POST","PUT","PATCH","DELETE"].map(m=>`<option>${m}</option>`).join("")}</select><input id="path" class="field" value="/books" aria-label="Path"><button class="primary">Send request</button><button type="button" id="restore">Restore data</button></div>
+  <label for="body">JSON body (for POST, PUT, PATCH)</label><textarea id="body" spellcheck="false"></textarea></form></section>
+  <section><h3>Response</h3><p><span class="status" id="st"></span></p><pre class="out" id="res"></pre><h3>The same call in Python</h3><pre id="pyc"></pre></section>`;
+  const send=()=>{
+    const m=$("method").value,p=$("path").value.trim(),b=$("body").value;
+    const[s,d]=serve(m,p,b);
+    const names={200:"OK",201:"Created",204:"No Content",400:"Bad Request",404:"Not Found",405:"Method Not Allowed"};
+    $("st").textContent=s+" "+names[s];$("st").style.color=`var(--${s<300?"ok":s<500?"warn":"bad"})`;
+    $("res").textContent=d===null?"(empty body)":JSON.stringify(d,null,2);
+    let extra="";
+    if(["POST","PUT","PATCH"].includes(m)){try{JSON.parse(b);extra=`,\n    data=${JSON.stringify(b)},\n    headers={"Content-Type": "application/json"}`}catch(e){extra=""}}
+    $("pyc").textContent=`import requests\n\nr = requests.${m.toLowerCase()}(\n    ${JSON.stringify("https://api.library.test"+(p.startsWith("/")?p:"/"+p))}${extra},\n    timeout=5,\n)\nprint(r.status_code)`+(s===204?"":"\nprint(r.json())");
+  };
+  $("f").onsubmit=e=>{e.preventDefault();send()};
+  document.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{const[,m,p,b]=JSON.parse(x.dataset.p);$("method").value=m;$("path").value=p;$("body").value=b;send()});
+  $("restore").onclick=()=>{books=seed();send()};
+  send();
+}
+function render(){const c=current();chrome();c==="playground"?playground():lesson(L.find(l=>l.id===c))}
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+render();
+</script>
+</body>
+</html>
