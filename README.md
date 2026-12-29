@@ -2,7 +2,7 @@
  
 An interactive web app that teaches REST APIs through short lessons, Python exercises that run in your browser and a practice API you can experiment with. Nothing to install.
  
-**[Try it live](https://YOUR-USERNAME.github.io/learn-rest-api-python/)**
+**[Try it live](https://t-syam-kumar.github.io/Learn-REST-API-Python/)**
  
 ![Lesson page with a Python exercise that has passed its checks](screenshot.png)
  
